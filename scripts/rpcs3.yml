@@ -1,0 +1,7 @@
+Core:
+  PPU Decoder: Interpreter (static)
+  Debug Console Mode: true
+Video:
+  Renderer: Vulkan
+  Shader Mode: Async Recompiler (multi-threaded)
+  Write Color Buffers: true

@@ -1,0 +1,12 @@
+/out/
+/references/
+/.vs/
+*.suo
+*.user
+PORTING_STATUS.md
+AGENTS.md
+BUILD.md
+.vscode
+/repo-backup.git/
+/repo-limpo/
+E:\PS3Development2\PORTING_STATUS.md

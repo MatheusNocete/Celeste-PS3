@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|PS3">
+      <Configuration>Debug</Configuration>
+      <Platform>PS3</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|PS3">
+      <Configuration>Release</Configuration>
+      <Platform>PS3</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}</ProjectGuid>
+    <RootNamespace>CelestePS3</RootNamespace>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>SNC</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(MSBuildProjectDirectory)\out\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildProjectDirectory)\out\obj\$(Configuration)\</IntDir>
+    <TargetExt>.elf</TargetExt>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <OptimizationLevel Condition="'$(Configuration)' == 'Release'">Level2</OptimizationLevel>
+    </ClCompile>
+    <Link>
+      <OutputFormat>ELFFile</OutputFormat>
+      <AdditionalOptions>--Map=&quot;$(OutDir)CelestePS3.map&quot; %(AdditionalOptions)</AdditionalOptions>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
+      <AdditionalLibraryDirectories>$(SCE_PS3_ROOT)\target\ppu\lib\PSGL\RSX\opt;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>libPSGL.a;libgcm_cmd.a;libgcm_sys_stub.a;libresc_stub.a;libsysutil_stub.a;libsysmodule_stub.a;libspurs_stub.a;libpngdec_stub.a;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+
+    <ClCompile Include="src\ps3\trace.cpp" />
+    <ClCompile Include="src\ps3\display.cpp" />
+    <ClCompile Include="src\ps3\png_texture.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\ps3\display.h" />
+    <ClInclude Include="src\ps3\png_texture.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CompileGameSources">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File &quot;$(MSBuildProjectDirectory)\scripts\build-game.ps1&quot; -OutputDirectory &quot;$(OutDir).&quot;" />
+  </Target>
+  <Target Name="TranslateGame" DependsOnTargets="CompileGameSources" BeforeTargets="ClCompile">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File &quot;$(MSBuildProjectDirectory)\scripts\build-aot.ps1&quot; -OutputDirectory &quot;$(OutDir).&quot;" />
+    <ItemGroup><ClCompile Include="$(OutDir)aot\native\**\*.c" /></ItemGroup>
+  </Target>
+  <Target Name="CompileTextureShaders" BeforeTargets="PackageSelf"
+          Inputs="$(MSBuildProjectDirectory)\src\ps3\texture_copy.cg"
+          Outputs="$(OutDir)texture_copy.vpo;$(OutDir)texture_copy.fpo">
+    <Exec Command="&quot;$(SCE_PS3_ROOT)\host-win32\Cg\bin\sce-cgc.exe&quot; -p sce_vp_rsx -e Vertex &quot;$(MSBuildProjectDirectory)\src\ps3\texture_copy.cg&quot; -o &quot;$(OutDir)texture_copy.vpo&quot;" />
+    <Exec Command="&quot;$(SCE_PS3_ROOT)\host-win32\Cg\bin\sce-cgc.exe&quot; -p sce_fp_rsx -e Fragment &quot;$(MSBuildProjectDirectory)\src\ps3\texture_copy.cg&quot; -o &quot;$(OutDir)texture_copy.fpo&quot;" />
+  </Target>
+  <Target Name="PackageSelf" AfterTargets="Build" Inputs="$(TargetPath)" Outputs="$(OutDir)$(TargetName).self">
+    <Exec Command="&quot;$(SCE_PS3_ROOT)\host-win32\bin\make_fself.exe&quot; &quot;$(TargetPath)&quot; &quot;$(OutDir)$(TargetName).self&quot;" />
+  </Target>
+  <Target Name="CleanSelf" AfterTargets="Clean">
+    <Delete Files="$(OutDir)$(TargetName).self;$(OutDir)texture_copy.vpo;$(OutDir)texture_copy.fpo" />
+  </Target>
+</Project>

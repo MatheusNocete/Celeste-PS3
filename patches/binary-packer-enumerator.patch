@@ -1,0 +1,21 @@
+--- a/BinaryPacker.cs
++++ b/BinaryPacker.cs
+@@ -99,15 +99,12 @@
+ 		private static void WriteElement(BinaryWriter writer, XmlElement element)
+ 		{
+ 			int num = 0;
+-			using (IEnumerator enumerator = element.ChildNodes.GetEnumerator())
++			foreach (XmlNode child in element.ChildNodes)
+ 			{
+-				while (enumerator.MoveNext())
++				if (child is XmlElement)
+ 				{
+-					if (enumerator.Current is XmlElement)
+-					{
+-						num++;
+-					}
++					num++;
+ 				}
+ 			}
+ 			int num2 = 0;
+ 			foreach (object obj in element.Attributes)

@@ -1,0 +1,88 @@
+diff --git a/JIT.c b/JIT.c
+index 973747c..6b41c5c 100644
+--- a/JIT.c
++++ b/JIT.c
+@@ -1410,7 +1410,20 @@ cilLeave:
+ 					}
+ 					break;
+ 
+-				case CILX_LOADFUNCTION:
++				case 0x07: // ldvirtftn
++                    {
++                        u32Value = GetUnalignedU32(pCIL, &cilOfs);
++                        tMD_MethodDef *method = MetaData_GetMethodDefFromDefRefOrSpec(
++                            pMethodDef->pMetaData, u32Value,
++                            pMethodDef->pParentType->ppClassTypeArgs, pMethodDef->ppMethodTypeArgs);
++                        PopStackTypeDontCare();
++                        PushOp(JIT_LOADVIRTUALFUNCTION);
++                        PushPTR(method);
++                        PushStackType(types[TYPE_SYSTEM_INTPTR]);
++                    }
++                    break;
++
++                case CILX_LOADFUNCTION:
+ 					{
+ 						tMD_MethodDef *pFuncMethodDef;
+ 
+diff --git a/JIT_Execute.c b/JIT_Execute.c
+index 0104d15..eccdc0f 100644
+--- a/JIT_Execute.c
++++ b/JIT_Execute.c
+@@ -304,6 +304,7 @@ U32 JIT_Execute(tThread *pThread, U32 numInst) {
+ 		GET_LABELS(JIT_LOADFIELD_VALUETYPE);
+ 		GET_LABELS(JIT_LOADFIELD);
+ 		GET_LABELS(JIT_LOADFUNCTION);
++        GET_LABELS(JIT_LOADVIRTUALFUNCTION);
+ 		GET_LABELS(JIT_INVOKE_DELEGATE);
+ 		GET_LABELS(JIT_CALL_PINVOKE);
+ 		GET_LABELS_DYNAMIC(JIT_LOAD_I64, 8);
+@@ -2312,6 +2313,36 @@ JIT_CONV_R64_R32_start:
+ JIT_CONV_R64_R32_end:
+ 	GO_NEXT();
+ 
++JIT_LOADVIRTUALFUNCTION_start:
++    OPCODE_USE(JIT_LOADVIRTUALFUNCTION);
++    {
++        tMD_MethodDef *method = (tMD_MethodDef*)GET_OP();
++        HEAP_PTR receiver = POP_PTR();
++        if (receiver == NULL) {
++            THROW(types[TYPE_SYSTEM_NULLREFERENCEEXCEPTION]);
++        }
++        tMD_TypeDef *actual = Heap_GetType(receiver);
++        if (TYPE_ISINTERFACE(method->pParentType)) {
++            I32 index;
++            for (index = (I32)actual->numInterfaces - 1; index >= 0; --index) {
++                if (actual->pInterfaceMaps[index].pInterface == method->pParentType) {
++                    if (actual->pInterfaceMaps[index].pVTableLookup != NULL) {
++                        method = actual->pVTable[actual->pInterfaceMaps[index].pVTableLookup[method->vTableOfs]];
++                    } else {
++                        method = actual->pInterfaceMaps[index].ppMethodVLookup[method->vTableOfs];
++                    }
++                    break;
++                }
++            }
++            if (index < 0) Crash("ldvirtftn: receiver does not implement target interface");
++        } else if (METHOD_ISVIRTUAL(method)) {
++            method = actual->pVTable[method->vTableOfs];
++        }
++        PUSH_U32((U32)method);
++    }
++JIT_LOADVIRTUALFUNCTION_end:
++    GO_NEXT();
++
+ JIT_LOADFUNCTION_start:
+ 	OPCODE_USE(JIT_LOADFUNCTION);
+ 	{
+diff --git a/JIT_OpCodes.h b/JIT_OpCodes.h
+index 4f9e766..23d6f18 100644
+--- a/JIT_OpCodes.h
++++ b/JIT_OpCodes.h
+@@ -440,6 +440,8 @@
+ #define JIT_CONV_R32_R32		(JIT_CONV_FROM_R32 + JIT_CONV_OFFSET_R32)
+ #define JIT_CONV_R32_R64		(JIT_CONV_FROM_R32 + JIT_CONV_OFFSET_R64)
+ 
++#define JIT_LOADVIRTUALFUNCTION 0x164
++
+ #define JIT_CONV_FROM_R64		0x15e
+ #define JIT_CONV_R64_I32		(JIT_CONV_FROM_R64 + JIT_CONV_OFFSET_I32)
+ #define JIT_CONV_R64_U32		(JIT_CONV_FROM_R64 + JIT_CONV_OFFSET_U32)

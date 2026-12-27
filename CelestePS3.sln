@@ -1,0 +1,18 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 2013
+VisualStudioVersion = 12.0.21005.1
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CelestePS3", "CelestePS3.vcxproj", "{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|PS3 = Debug|PS3
+		Release|PS3 = Release|PS3
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}.Debug|PS3.ActiveCfg = Debug|PS3
+		{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}.Debug|PS3.Build.0 = Debug|PS3
+		{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}.Release|PS3.ActiveCfg = Release|PS3
+		{D9E7CFFE-2A71-4058-98D0-2348B6FE7CE6}.Release|PS3.Build.0 = Release|PS3
+	EndGlobalSection
+EndGlobal
